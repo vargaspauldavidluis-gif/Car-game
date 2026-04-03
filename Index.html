@@ -69,12 +69,6 @@ public class RealisticMobileCar : MonoBehaviour
     public void InputGas(float value) { moveInput = value; }
     public void InputBrake(float value) { moveInput = -value; }
     public void InputRelease() { moveInput = 0; }
-}
+} 
 
-// Simple Anti-Roll Logic
-float travelL = 1.0f;
-float travelR = 1.0f;
-bool groundedL = frontLeftWheel.GetGroundHit(out WheelHit hitL);
-if (groundedL) travelL = (-frontLeftWheel.transform.InverseTransformPoint(hitL.point).y - frontLeftWheel.radius) / frontLeftWheel.suspensionDistance;
-// (Repeat for Right side and apply a downward force to the side that is lifting)
-
+                
