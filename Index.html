@@ -1,0 +1,80 @@
+using UnityEngine;
+using UnityEngine.UI;
+
+public class RealisticMobileCar : MonoBehaviour
+{
+    [Header("Car Physics")]
+    public WheelCollider[] driveWheels; // The back wheels
+    public WheelCollider[] steerWheels; // The front wheels
+    public float motorTorque = 2500f;   // High torque for realism
+    public float brakeTorque = 5000f;
+    public float maxSteerAngle = 35f;
+    public Rigidbody rb;
+    public Transform centerOfMass;      // Keep this LOW to prevent flipping
+
+    [Header("Mobile Controls")]
+    public float tiltSensitivity = 50f;
+    private float moveInput; // From UI Buttons
+    private float steerInput; // From Gyro/Tilt
+
+    [Header("UI & Realism")]
+    public Text speedometerText;
+    public AudioSource engineSound;
+    public float minPitch = 0.8f;
+    public float maxPitch = 2.5f;
+
+    void Start()
+    {
+        // Lower the center of gravity so the car doesn't flip on turns
+        rb.centerOfMass = centerOfMass.localPosition;
+    }
+
+    void Update()
+    {
+        // 1. INPUT: Phone Tilt (Accelerometer)
+        steerInput = Input.acceleration.x * tiltSensitivity;
+        steerInput = Mathf.Clamp(steerInput, -maxSteerAngle, maxSteerAngle);
+
+        // 2. PHYSICS: Steering
+        foreach (var wheel in steerWheels)
+        {
+            wheel.steerAngle = steerInput;
+        }
+
+        // 3. PHYSICS: Acceleration & Braking
+        foreach (var wheel in driveWheels)
+        {
+            if (moveInput > 0) {
+                wheel.motorTorque = moveInput * motorTorque;
+                wheel.brakeTorque = 0;
+            } else if (moveInput < 0) {
+                wheel.brakeTorque = Mathf.Abs(moveInput) * brakeTorque;
+                wheel.motorTorque = 0;
+            } else {
+                wheel.motorTorque = 0;
+                wheel.brakeTorque = 100f; // Rolling resistance
+            }
+        }
+
+        // 4. REALISM: Engine Sound Pitch
+        float speed = rb.velocity.magnitude;
+        engineSound.pitch = Mathf.Lerp(minPitch, maxPitch, speed / 50f);
+
+        // 5. UI: Speedometer
+        if (speedometerText)
+            speedometerText.text = (speed * 3.6f).ToString("F0") + " KM/H";
+    }
+
+    // --- TOUCHSCREEN BUTTON HOOKS ---
+    public void InputGas(float value) { moveInput = value; }
+    public void InputBrake(float value) { moveInput = -value; }
+    public void InputRelease() { moveInput = 0; }
+}
+
+// Simple Anti-Roll Logic
+float travelL = 1.0f;
+float travelR = 1.0f;
+bool groundedL = frontLeftWheel.GetGroundHit(out WheelHit hitL);
+if (groundedL) travelL = (-frontLeftWheel.transform.InverseTransformPoint(hitL.point).y - frontLeftWheel.radius) / frontLeftWheel.suspensionDistance;
+// (Repeat for Right side and apply a downward force to the side that is lifting)
+
